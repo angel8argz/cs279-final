@@ -1,0 +1,14 @@
+# Python 3.11. After installing, record exact versions with:
+#   uv pip freeze --python .venv/bin/python > requirements-lock.txt
+# Cellpose is held below 4 so the pretrained "nuclei" model is used (Cellpose 4
+# replaces it with the generalist Cellpose-SAM model; segmenters.py handles both).
+cellpose>=3.1,<4
+scikit-image>=0.22
+numpy
+scipy
+pandas>=2.1
+matplotlib
+seaborn>=0.13
+statsmodels
+tifffile
+pytest
