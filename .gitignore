@@ -7,8 +7,8 @@ code.zip
 # Dataset: download with the commands in README.txt
 data/
 
-# Local-only notes and tool settings
-CLAUDE.md
+# Local-only notes and tool settings (all Markdown: CLAUDE.md, CHANGES.md, report.md, ...)
+*.md
 .claude/
 
 # Python / OS junk
