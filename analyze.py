@@ -2,6 +2,8 @@
 
     python analyze.py                # everything
     python analyze.py --no-overlays  # skip overlays (they need data/ + cached masks)
+    python analyze.py --suffix _min30  # size-filtered run: reads results_min30.csv etc.
+                                       # and writes every table/figure name + "_min30"
 
 Tables (tables/):
     summary.csv / .md     mean +/- SD of Dice, IoU, F1@0.5, F1@0.75, count error
@@ -10,6 +12,7 @@ Tables (tables/):
                           Wilcoxon signed-rank p, Holm-adjusted p (family =
                           the conditions tested within one segmenter x metric)
     morph_summary.csv     morphology error per condition (bias and mean |error|)
+    misses_by_size.csv/.md  share of true nuclei left unmatched, by true size
     runtime.csv           mean segmentation time per image (s)
     degradation.csv       mean F1@0.5 clean vs degraded (only if those runs exist)
 Figures (figures/, PNG + PDF):
@@ -45,6 +48,7 @@ GT_RGB, PRED_RGB = (0.106, 0.686, 0.478), (0.922, 0.408, 0.204)   # aqua, orange
 INK, INK_2, GRID = "#0b0b0b", "#52514e", "#e6e5e1"
 METRICS = ["dice", "iou", "f1_50", "f1_75", "count_err"]
 TEST_METRICS = ["f1_50", "f1_75", "dice"]
+SUFFIX = ""     # set by --suffix; added to every table / figure name
 
 plt.rcParams.update({
     "font.size": 9, "axes.titlesize": 10, "axes.labelsize": 9,
@@ -59,7 +63,7 @@ plt.rcParams.update({
 def save(fig, name):
     config.FIG_DIR.mkdir(exist_ok=True)
     for ext in ("png", "pdf"):
-        fig.savefig(config.FIG_DIR / f"{name}.{ext}", bbox_inches="tight")
+        fig.savefig(config.FIG_DIR / f"{name}{SUFFIX}.{ext}", bbox_inches="tight")
     plt.close(fig)
     print("figure:", name)
 
@@ -86,12 +90,12 @@ def summary_table(df):
     g = df.groupby(["seg", "cond"], observed=True)[METRICS]
     mean, sd = g.mean(), g.std()
     mean.round(4).add_suffix("_mean").join(sd.round(4).add_suffix("_sd")).to_csv(
-        config.TABLE_DIR / "summary.csv")
+        config.TABLE_DIR / f"summary{SUFFIX}.csv")
     pretty = mean.copy().astype(object)
     for m in METRICS:
         pretty[m] = [f"{a:.3f} ± {b:.3f}" for a, b in zip(mean[m], sd[m])]
     pretty["n_images"] = g.size()
-    write_md(pretty.reset_index(), config.TABLE_DIR / "summary.md")
+    write_md(pretty.reset_index(), config.TABLE_DIR / f"summary{SUFFIX}.md")
     print(pretty.to_string())
 
 
@@ -117,8 +121,8 @@ def stats_table(df):
                     r["p_holm"] = a
                 out.extend(rows)
     st = pd.DataFrame(out)
-    st.to_csv(config.TABLE_DIR / "stats.csv", index=False)
-    write_md(st, config.TABLE_DIR / "stats.md", floatfmt="{:.4g}")
+    st.to_csv(config.TABLE_DIR / f"stats{SUFFIX}.csv", index=False)
+    write_md(st, config.TABLE_DIR / f"stats{SUFFIX}.md", floatfmt="{:.4g}")
     return st
 
 
@@ -134,7 +138,7 @@ def morph_table(mo):
         "ecc_bias": g.ecc_err.mean(), "ecc_abs_err": g.abs_ecc.mean(),
         "solidity_bias": g.solidity_err.mean(), "solidity_abs_err": g.abs_solidity.mean(),
     }).round(4)
-    t.to_csv(config.TABLE_DIR / "morph_summary.csv")
+    t.to_csv(config.TABLE_DIR / f"morph_summary{SUFFIX}.csv")
     print(t.to_string())
 
 
@@ -208,7 +212,7 @@ def fig_degradation():
         return
     d = ordered(pd.concat(frames))
     t = d.groupby(["seg", "degrade", "cond"], observed=True).f1_50.agg(["mean", "std"]).round(4)
-    t.to_csv(config.TABLE_DIR / "degradation.csv")
+    t.to_csv(config.TABLE_DIR / f"degradation{SUFFIX}.csv")
     deg_order = [k for k in ("clean", "noise", "illum") if k in set(d.degrade)]
     deg_colors = {"clean": INK_2, "noise": "#1baf7a", "illum": "#6250d6"}
     segs = [s for s in SEG_ORDER if s in set(d.seg)]
@@ -232,7 +236,7 @@ def fig_overlays(df):
     from data import read_image, read_mask
 
     def panel(ax, image_id, cond, seg, tag="clean"):
-        cache = config.MASK_CACHE / tag / seg / cond / f"{image_id}.npz"
+        cache = config.mask_path(tag, seg, cond, image_id)
         if not cache.exists():
             ax.axis("off")
             return
@@ -266,28 +270,50 @@ def fig_overlays(df):
         save(fig, f"overlays_{seg}")
 
 
+def misses_table(ob):
+    """Share of TRUE nuclei left unmatched (IoU < 0.5), by true nucleus size."""
+    edges = list(config.MISS_SIZE_BINS) + [np.inf]
+    names = [f"{a}-{b} px" if np.isfinite(b) else f">={a} px" for a, b in zip(edges, edges[1:])]
+    ob = ob.assign(size=pd.Categorical(pd.cut(ob.gt_area, edges, labels=names, right=False),
+                                       names, ordered=True))
+    g = ob.groupby(["seg", "cond", "size"], observed=False)
+    t = pd.DataFrame({"n_true": g.size(), "n_missed": g.matched.apply(lambda m: int((~m).sum())),
+                      "share_missed": 1 - g.matched.mean()}).round(4)
+    t.to_csv(config.TABLE_DIR / f"misses_by_size{SUFFIX}.csv")
+    wide = t.share_missed.unstack("size").reset_index()
+    write_md(wide, config.TABLE_DIR / f"misses_by_size{SUFFIX}.md")
+    print(wide.to_string(index=False))
+
+
 def main():
+    global SUFFIX
     ap = argparse.ArgumentParser()
-    ap.add_argument("--results", default=str(config.RESULTS_DIR / "results.csv"))
-    ap.add_argument("--morph", default=str(config.RESULTS_DIR / "morph.csv"))
+    ap.add_argument("--suffix", default="",
+                    help='which run to analyze, e.g. "_min30" reads results_min30.csv '
+                         'and writes tables/figures ending in _min30')
     ap.add_argument("--no-overlays", action="store_true")
     args = ap.parse_args()
+    SUFFIX = args.suffix
     config.TABLE_DIR.mkdir(exist_ok=True)
 
-    df = ordered(pd.read_csv(args.results))
-    mo = ordered(pd.read_csv(args.morph))
+    df = ordered(pd.read_csv(config.RESULTS_DIR / f"results{SUFFIX}.csv"))
+    mo = ordered(pd.read_csv(config.RESULTS_DIR / f"morph{SUFFIX}.csv"))
+    ob_path = config.RESULTS_DIR / f"objects{SUFFIX}.csv"
 
     summary_table(df)
     print(stats_table(df).to_string())
     morph_table(mo)
+    if ob_path.exists():
+        misses_table(ordered(pd.read_csv(ob_path)))
     rt = df.groupby(["seg", "cond"], observed=True).seg_time.mean().round(3)
-    rt.to_csv(config.TABLE_DIR / "runtime.csv")
+    rt.to_csv(config.TABLE_DIR / f"runtime{SUFFIX}.csv")
 
     fig_f1(df)
     fig_morph(mo)
     fig_nn(df)
-    fig_degradation()
-    if not args.no_overlays:
+    if not SUFFIX:
+        fig_degradation()
+    if not args.no_overlays and not SUFFIX:   # overlays show the unfiltered masks
         fig_overlays(df)
 
 

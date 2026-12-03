@@ -38,11 +38,17 @@ Run, in order
   python check_data.py                     # confirms mask decoding, prints
                                            #   nucleus diameter -> set
                                            #   CELLPOSE_DIAMETER in config.py
+  python tune.py                           # OPTIONAL: re-derive the size floors
+                                           #   on the validation split (~6 min);
+                                           #   chosen values are already in config.py
   python run_experiments.py --n 3 --conditions raw   # smoke test + timing
                                            #   (writes results_partial.csv)
   python run_experiments.py                # full grid -> results/results.csv,
-                                           #   results/morph.csv
+                                           #   results/morph.csv, results/objects.csv
+  python run_experiments.py --min-area 30  # size-filtered re-scoring of the same
+                                           #   masks -> results/*_min30.csv
   python analyze.py                        # tables/ and figures/
+  python analyze.py --suffix _min30        # same tables/figures, size-filtered
 Optional robustness experiment (synthetic degradation, then re-analyze):
   python run_experiments.py --degrade noise
   python run_experiments.py --degrade illum
@@ -50,9 +56,12 @@ Optional robustness experiment (synthetic degradation, then re-analyze):
 Package for submission:
   sh make_zip.sh
 
-Predicted masks are cached in results/masks/, so an interrupted run resumes
-where it stopped. Use --force to recompute. analyze.py reads only the CSVs and
-cached masks and never re-segments.
+Predicted masks are cached in results/masks/, in a folder named after the
+segmenter settings, so an interrupted run resumes where it stopped and a
+settings change never reuses old masks. Use --force to recompute. analyze.py
+reads only the CSVs and cached masks and never re-segments.
+
+What changed between versions, and why, is in CHANGES.md.
 
 Files
 -----
@@ -65,6 +74,8 @@ Files
   analyze.py          summary/stats tables, figures, overlays
   degrade.py          optional synthetic noise / uneven illumination
   check_data.py       one-time dataset check
+  tune.py             chooses the size floors on the validation split
+  CHANGES.md          what changed between versions, and why
   tests/              unit tests on synthetic images
 
 Software and data credits

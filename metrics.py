@@ -10,6 +10,8 @@
   solidity, plus centroid displacement (scikit-image regionprops).
 - nn_distance: median nearest-neighbour centroid distance in one image
   (scipy cKDTree), a simple spatial-organization summary.
+- drop_small: remove objects under a size, for size-filtered scoring.
+- gt_match_flags: per true nucleus, its area and whether it was matched.
 
 Code drafted with AI assistance (Claude, Anthropic) and reviewed by the team.
 """
@@ -26,6 +28,27 @@ def _sequential(labels):
         vals = np.concatenate([[0], vals])
         inv = inv + 1
     return inv.reshape(labels.shape), len(vals) - 1
+
+
+def drop_small(labels, min_area):
+    """Remove objects smaller than min_area px^2 and relabel 1..N.
+    Used for size-filtered scoring, applied the same way to GT and predictions."""
+    if not min_area:
+        return np.asarray(labels)
+    labels, _ = _sequential(labels)
+    small = np.bincount(labels.ravel()) < min_area
+    small[0] = False
+    labels = np.where(small[labels], 0, labels)
+    return _sequential(labels)[0]
+
+
+def gt_match_flags(pred, gt, thr=0.5):
+    """Per true nucleus: (area px^2, matched at IoU >= thr). For misses-by-size."""
+    iou, _, gt_s = iou_matrix(pred, gt)
+    hit = np.zeros(iou.shape[0], bool)
+    for g, _, _ in match(iou, thr):
+        hit[g] = True
+    return np.bincount(gt_s.ravel())[1:], hit
 
 
 def dice_iou(pred, gt):

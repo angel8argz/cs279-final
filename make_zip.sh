@@ -5,9 +5,9 @@
 cd "$(dirname "$0")" || exit 1
 rm -f code.zip
 zip -r code.zip \
-  README.txt requirements.txt requirements-lock.txt pytest.ini make_zip.sh \
+  README.txt CHANGES.md requirements.txt requirements-lock.txt pytest.ini make_zip.sh \
   config.py data.py preprocessing.py segmenters.py metrics.py degrade.py \
-  check_data.py run_experiments.py analyze.py tests/*.py \
+  check_data.py tune.py run_experiments.py analyze.py tests/*.py \
   results/*.csv tables figures \
   -x "*/__pycache__/*" "*.pyc"
 echo "wrote $(pwd)/code.zip"

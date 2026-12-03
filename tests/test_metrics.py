@@ -8,7 +8,8 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from metrics import dice_iou, instance_scores, iou_matrix, nn_distance  # noqa: E402
+from metrics import (dice_iou, drop_small, gt_match_flags, instance_scores,  # noqa: E402
+                     iou_matrix, nn_distance)
 
 
 def square(shape, r0, c0, size, label=1, out=None):
@@ -65,6 +66,22 @@ def test_empty_prediction():
     gt = square((20, 20), 2, 2, 5)
     s = instance_scores(np.zeros_like(gt), gt)
     assert s["f1_50"] == 0.0 and s["count_err"] == -1
+
+
+def test_drop_small_removes_only_small_objects():
+    lab = square((40, 40), 2, 2, 10, 5)          # 100 px
+    square((40, 40), 20, 20, 3, 9, lab)          # 9 px
+    out = drop_small(lab, 30)
+    assert out.max() == 1 and (out > 0).sum() == 100
+    assert drop_small(lab, 0) is not None and (drop_small(lab, 0) > 0).sum() == 109
+
+
+def test_gt_match_flags():
+    gt = square((40, 40), 2, 2, 10, 1)
+    square((40, 40), 20, 20, 10, 2, gt)
+    pred = square((40, 40), 2, 2, 10, 1)         # finds only the first nucleus
+    areas, hit = gt_match_flags(pred, gt, 0.5)
+    assert list(areas) == [100, 100] and list(hit) == [True, False]
 
 
 def test_nn_distance():

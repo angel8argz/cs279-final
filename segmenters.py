@@ -8,7 +8,8 @@ classical(): Gaussian smoothing -> Otsu threshold -> hole filling ->
     threshold instead of a synthetic mask, hole filling, unseeded components
     kept as their own objects, small-object removal.
 cellpose_seg(): pretrained Cellpose model (Stringer et al. 2021; Pachitariu &
-    Stringer 2022), default settings except a fixed diameter.
+    Stringer 2022), default settings except a fixed diameter and the size
+    floor (min_size, cellprob_threshold), chosen on the validation split.
 
 Code drafted with AI assistance (Claude, Anthropic) and reviewed by the team.
 """
@@ -73,9 +74,10 @@ def _cellpose_model():
     return _MODEL
 
 
-def cellpose_seg(img, diameter=config.CELLPOSE_DIAMETER):
+def cellpose_seg(img, diameter=config.CELLPOSE_DIAMETER,
+                 min_size=config.CELLPOSE_MIN_SIZE, cellprob_threshold=config.CELLPOSE_CELLPROB):
     model = _cellpose_model()
-    kwargs = dict(diameter=diameter)
+    kwargs = dict(diameter=diameter, min_size=min_size, cellprob_threshold=cellprob_threshold)
     if int(CELLPOSE_VERSION.split(".")[0]) < 4:
         kwargs["channels"] = [0, 0]          # grayscale input
     masks = model.eval(img, **kwargs)[0]     # all other settings left at defaults
