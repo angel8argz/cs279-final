@@ -85,7 +85,8 @@ def ordered(df):
 def summary_table(df):
     g = df.groupby(["seg", "cond"], observed=True)[METRICS]
     mean, sd = g.mean(), g.std()
-    mean.round(4).join(sd.round(4), lsuffix="_mean", rsuffix="_sd").to_csv(config.TABLE_DIR / "summary.csv")
+    mean.round(4).add_suffix("_mean").join(sd.round(4).add_suffix("_sd")).to_csv(
+        config.TABLE_DIR / "summary.csv")
     pretty = mean.copy().astype(object)
     for m in METRICS:
         pretty[m] = [f"{a:.3f} ± {b:.3f}" for a, b in zip(mean[m], sd[m])]
@@ -255,14 +256,13 @@ def fig_overlays(df):
             continue
         delta = wide[others].sub(wide["raw"], axis=0)
         img_x, cond_x = delta.abs().stack().idxmax()
-        fig, axes = plt.subplots(2, 2, figsize=(10, 8))
+        fig, axes = plt.subplots(2, 2, figsize=(10, 8.4), layout="constrained")
         panel(axes[0, 0], raw.idxmax(), "raw", seg)
         panel(axes[0, 1], raw.idxmin(), "raw", seg)
         panel(axes[1, 0], img_x, "raw", seg)
         panel(axes[1, 1], img_x, cond_x, seg)
         fig.suptitle(f"{seg}: best raw (top left), worst raw (top right), largest change "
                      f"vs raw (bottom)\nGT outline aqua, prediction outline orange", fontsize=9)
-        fig.tight_layout()
         save(fig, f"overlays_{seg}")
 
 

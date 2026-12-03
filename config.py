@@ -39,7 +39,7 @@ CLASSICAL = dict(
 # Cellpose: pretrained model, defaults except a fixed diameter.
 # Set CELLPOSE_DIAMETER from the median GT diameter on the TRAINING split
 # (python check_data.py prints it), never from the test images.
-CELLPOSE_DIAMETER = 30.0
+CELLPOSE_DIAMETER = 28.3  # median GT diameter, training split (check_data.py, Dec 2)
 CELLPOSE_GPU = False      # CPU keeps runs reproducible; set True to try Apple MPS / CUDA
 
 # ---- PREPROCESSING PARAMETERS ---------------------------------------------

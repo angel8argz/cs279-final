@@ -1,0 +1,19 @@
+# Generated outputs: each person regenerates these by running the pipeline
+results/
+figures/
+tables/
+code.zip
+
+# Dataset: download with the commands in README.txt
+data/
+
+# Local-only notes and tool settings
+CLAUDE.md
+.claude/
+
+# Python / OS junk
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
