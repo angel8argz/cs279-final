@@ -49,6 +49,10 @@ Run, in order
                                            #   masks -> results/*_min30.csv
   python analyze.py                        # tables/ and figures/
   python analyze.py --suffix _min30        # same tables/figures, size-filtered
+  python diagnostics.py all                # follow-ups: Cellpose vs classical
+                                           #   paired test, spacing breakdown, and
+                                           #   the two hardest images in detail
+                                           #   (needs run_experiments.py first)
 Optional robustness experiment (synthetic degradation, then re-analyze):
   python run_experiments.py --degrade noise
   python run_experiments.py --degrade illum
@@ -72,6 +76,7 @@ Files
   metrics.py          Dice/IoU, matching, F1, morphology, nearest-neighbour distance
   run_experiments.py  the experiment grid
   analyze.py          summary/stats tables, figures, overlays
+  diagnostics.py      tool-vs-tool test, spacing breakdown, single-image inspection
   degrade.py          optional synthetic noise / uneven illumination
   check_data.py       one-time dataset check
   tune.py             chooses the size floors on the validation split
