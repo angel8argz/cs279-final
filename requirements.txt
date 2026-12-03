@@ -4,6 +4,7 @@
 # replaces it with the generalist Cellpose-SAM model; segmenters.py handles both).
 cellpose>=3.1,<4
 scikit-image>=0.22
+PyWavelets  # needed by skimage.restoration.estimate_sigma (NLM denoising)
 numpy
 scipy
 pandas>=2.1
