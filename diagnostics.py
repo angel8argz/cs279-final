@@ -211,7 +211,7 @@ def inspect(prefix, sweep=False):
 
     (config.TABLE_DIR / f"inspect_{short}.md").write_text("\n".join(lines))
     print("\n".join(lines))
-    _cluster_figure(image_id, short, img, gt, preds)
+    cluster_figure(image_id, img, gt, preds, f"inspect_{short}")
 
 
 def _score(pred, gt):
@@ -226,7 +226,9 @@ def _md_table(df):
     return out
 
 
-def _cluster_figure(image_id, short, img, gt, preds, n_clusters=4):
+def cluster_figure(image_id, img, gt, preds, name, n_clusters=4):
+    """Zoomed panels of the n_clusters largest groups of touching true objects
+    (image, answer key, each tool's outlines); saved as figures/<name>."""
     from skimage.segmentation import find_boundaries
     clusters, n = ndi.label(ndi.binary_dilation(gt > 0, iterations=6))
     counts = sorted(((len(np.unique(gt[clusters == k])) - 1, k) for k in range(1, n + 1)),
@@ -247,7 +249,8 @@ def _cluster_figure(image_id, short, img, gt, preds, n_clusters=4):
             rgb = crop.copy()
             rgb[find_boundaries(gt[sl], mode="inner")] = GT_RGB
             rgb[find_boundaries(preds[seg][sl], mode="inner")] = PRED_RGB
-            panels.append((f"{seg} ({len(np.unique(preds[seg][sl])) - 1} outlines)", rgb))
+            n = len(np.unique(preds[seg][sl])) - 1
+            panels.append((f"{seg} ({n} outline{'' if n == 1 else 's'})", rgb))
         for ax, (title, im) in zip(axes[i], panels):
             ax.imshow(im, interpolation="nearest")
             ax.set_title(title, fontsize=8)
@@ -256,7 +259,7 @@ def _cluster_figure(image_id, short, img, gt, preds, n_clusters=4):
             ax.grid(False)
     fig.suptitle(f"{image_id[:14]}: {len(top)} largest clusters, raw image. "
                  f"Outlines: answer key aqua, tool orange", fontsize=9)
-    save(fig, f"inspect_{short}")
+    save(fig, name)
 
 
 def main():

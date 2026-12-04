@@ -53,6 +53,8 @@ Run, in order
                                            #   paired test, spacing breakdown, and
                                            #   the two hardest images in detail
                                            #   (needs run_experiments.py first)
+  python paper_figures.py                  # report-sized figures and tables
+                                           #   (needs analyze.py and diagnostics.py)
 Optional robustness experiment (synthetic degradation, then re-analyze):
   python run_experiments.py --degrade noise
   python run_experiments.py --degrade illum
@@ -77,6 +79,7 @@ Files
   run_experiments.py  the experiment grid
   analyze.py          summary/stats tables, figures, overlays
   diagnostics.py      tool-vs-tool test, spacing breakdown, single-image inspection
+  paper_figures.py    example figure, A12_s7 figure, and two summary tables for the report
   degrade.py          optional synthetic noise / uneven illumination
   check_data.py       one-time dataset check
   tune.py             chooses the size floors on the validation split
