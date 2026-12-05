@@ -27,7 +27,7 @@ Outputs (tag = "clean" unless --degrade; _minN added with --min-area):
     results/objects[_<tag>].csv  one row per TRUE nucleus: its area, and
                                  whether it was matched (IoU >= 0.5)
 
-Code drafted with AI assistance (Claude, Anthropic) and reviewed by the team.
+Code drafted with AI assistance (Claude, Anthropic) and reviewed, edited, and revised by the team.
 """
 import argparse
 import time

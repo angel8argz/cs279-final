@@ -8,7 +8,7 @@ The point: if the classical method can't find six clean, separate disks,
 something is broken before we even look at real data.
 
 Run: pytest
-Code drafted with AI assistance (Claude, Anthropic) and reviewed by the team.
+Code drafted with AI assistance (Claude, Anthropic) and reviewed, edited, and revised by the team.
 """
 import sys
 from pathlib import Path

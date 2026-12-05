@@ -15,7 +15,7 @@ separately (8-connectivity, like the dataset authors' own loader). Example:
 IXMtest_A09_s1 has 127 blobs of value 1 + 29 of value 2 = 156 nuclei.
 check_data.py re-checks this.
 
-Code drafted with AI assistance (Claude, Anthropic) and reviewed by the team.
+Code drafted with AI assistance (Claude, Anthropic) and reviewed, edited, and revised by the team.
 """
 from pathlib import Path
 

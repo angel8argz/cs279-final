@@ -20,7 +20,7 @@ before scoring.
 
 Built on scikit-image (van der Walt et al. 2014): filters.gaussian,
 restoration.denoise_nl_means / estimate_sigma, transform.rescale.
-Code drafted with AI assistance (Claude, Anthropic) and reviewed by the team.
+Code drafted with AI assistance (Claude, Anthropic) and reviewed, edited, and revised by the team.
 """
 import numpy as np
 from skimage import filters, restoration, transform

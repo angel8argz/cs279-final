@@ -19,7 +19,7 @@ can be unit-tested on tiny hand-made arrays (tests/test_metrics.py).
 - drop_small: remove objects under a size, for size-filtered scoring.
 - gt_match_flags: per true nucleus, its area and whether it was matched.
 
-Code drafted with AI assistance (Claude, Anthropic) and reviewed by the team.
+Code drafted with AI assistance (Claude, Anthropic) and reviewed, edited, and revised by the team.
 """
 import numpy as np
 from scipy.optimize import linear_sum_assignment

@@ -7,7 +7,7 @@ We hand-build one small image with one example of each outcome, so we know
 exactly what the answer should be.
 
 Run: pytest  (or: python tests/test_diagnostics.py)
-Code drafted with AI assistance (Claude, Anthropic) and reviewed by the team.
+Code drafted with AI assistance (Claude, Anthropic) and reviewed, edited, and revised by the team.
 """
 import sys
 from pathlib import Path

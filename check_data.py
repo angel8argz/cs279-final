@@ -17,7 +17,7 @@ It also writes figures/data_check.png: two test images with ground-truth
 outlines (top), and the decoded masks with one random color per nucleus
 (bottom). Touching nuclei should get different colors.
 
-Code drafted with AI assistance (Claude, Anthropic) and reviewed by the team.
+Code drafted with AI assistance (Claude, Anthropic) and reviewed, edited, and revised by the team.
 """
 import matplotlib
 matplotlib.use("Agg")       # save figures to files without opening a window

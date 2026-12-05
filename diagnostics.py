@@ -33,7 +33,7 @@ inspect -> tables/inspect_<image>.md, figures/inspect_<image>.png
     THIS IMAGE ONLY with other Cellpose diameters and classical min_distance
     values. It is a diagnosis of the failure, not a change to the pipeline.
 
-Code drafted with AI assistance (Claude, Anthropic) and reviewed by the team.
+Code drafted with AI assistance (Claude, Anthropic) and reviewed, edited, and revised by the team.
 """
 import argparse
 

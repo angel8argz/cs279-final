@@ -36,7 +36,7 @@ Figures (figures/, PNG + PDF):
 
 Statistics: scipy.stats.wilcoxon, statsmodels multipletests (Holm).
 Plots: matplotlib + seaborn.
-Code drafted with AI assistance (Claude, Anthropic) and reviewed by the team.
+Code drafted with AI assistance (Claude, Anthropic) and reviewed, edited, and revised by the team.
 """
 import argparse
 

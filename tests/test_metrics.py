@@ -8,7 +8,7 @@ IoU 80/120). If the scoring code is wrong, every result in the project is
 wrong, so we wanted these checked before trusting any numbers.
 
 Run: pytest  (or: python tests/test_metrics.py)
-Code drafted with AI assistance (Claude, Anthropic) and reviewed by the team.
+Code drafted with AI assistance (Claude, Anthropic) and reviewed, edited, and revised by the team.
 """
 import sys
 from pathlib import Path

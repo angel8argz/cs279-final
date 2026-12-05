@@ -22,7 +22,7 @@ one closest to the original setting.
 Output: results/tuning.csv (one row per segmenter x setting).
 Result: the original settings won for both tools, so config.py did not change.
 
-Code drafted with AI assistance (Claude, Anthropic) and reviewed by the team.
+Code drafted with AI assistance (Claude, Anthropic) and reviewed, edited, and revised by the team.
 """
 import itertools
 import time

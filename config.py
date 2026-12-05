@@ -10,7 +10,7 @@ The main rule of our experiment: nothing under SEGMENTER PARAMETERS changes
 between preprocessing conditions. Only the preprocessing step varies, so any
 change in the scores comes from the preprocessing.
 
-Code drafted with AI assistance (Claude, Anthropic) and reviewed by the team;
+Code drafted with AI assistance (Claude, Anthropic) and reviewed, edited, and revised by the team;
 see the report's AI Use section.
 """
 from pathlib import Path

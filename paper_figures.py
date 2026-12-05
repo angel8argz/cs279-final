@@ -32,7 +32,7 @@ tables/paper_tools_raw.{csv,md}
     (tables/spacing_breakdown.csv), and misses among nuclei >= 300 px²
     (results/objects.csv).
 
-Code drafted with AI assistance (Claude, Anthropic) and reviewed by the team.
+Code drafted with AI assistance (Claude, Anthropic) and reviewed, edited, and revised by the team.
 """
 import numpy as np
 import pandas as pd

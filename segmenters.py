@@ -19,7 +19,7 @@ cellpose_seg(): the pretrained Cellpose "nuclei" model (Stringer et al. 2021;
     the size floor (min_size, cellprob_threshold), chosen on the validation
     split. We ran Cellpose 3.1.1.3.
 
-Code drafted with AI assistance (Claude, Anthropic) and reviewed by the team.
+Code drafted with AI assistance (Claude, Anthropic) and reviewed, edited, and revised by the team.
 """
 from importlib.metadata import version
 

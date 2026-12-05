@@ -12,7 +12,7 @@ illum: additive linear background ramp across the image width, amplitude 50%
        of that range (uneven illumination; hurts a single global threshold).
 
 Seeded per image (config.SEED + image index), so every run sees the same noise.
-Code drafted with AI assistance (Claude, Anthropic) and reviewed by the team.
+Code drafted with AI assistance (Claude, Anthropic) and reviewed, edited, and revised by the team.
 """
 import numpy as np
 
