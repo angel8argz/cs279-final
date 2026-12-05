@@ -1,17 +1,27 @@
-"""Paths, image subset, and FROZEN parameters for every experiment.
+"""config.py: every path and parameter the project uses, kept in one place.
 
-CS 279 final project (Theresa Jiao, Angel Ochoa Rodriguez).
+CS 279 final project, Autumn 2026
+"Effect of Image Preprocessing on Segmentation Accuracy in Fluorescence
+Microscopy Images of Cells"
+Theresa Jiao (tjiao), Angel Ochoa Rodriguez (angel8a)
+
+All the other scripts import their settings from here, so they always agree.
+The main rule of our experiment: nothing under SEGMENTER PARAMETERS changes
+between preprocessing conditions. Only the preprocessing step varies, so any
+change in the scores comes from the preprocessing.
+
 Code drafted with AI assistance (Claude, Anthropic) and reviewed by the team;
 see the report's AI Use section.
-
-Rule: nothing in SEGMENTER PARAMETERS may change between preprocessing
-conditions. Only the preprocessing step varies.
 """
 from pathlib import Path
 
+# All paths are relative to this file, so the scripts work from any folder.
 ROOT = Path(__file__).resolve().parent
 
 # ---- data (BBBC039, Broad Bioimage Benchmark Collection) -------------------
+# BBBC039 ships with its own split: 100 training, 50 validation, 50 test
+# images. We only score the test images, and we never pick a setting by
+# looking at them.
 DATA_RAW = ROOT / "data" / "raw"          # unzip images.zip, masks.zip, metadata.zip here
 IMAGE_DIR = DATA_RAW / "images"           # 16-bit .tif, Hoechst (DNA) channel
 MASK_DIR = DATA_RAW / "masks"             # .png instance annotations
@@ -27,10 +37,11 @@ MASK_CACHE = RESULTS_DIR / "masks"        # cached predicted masks (.npz) -> res
 FIG_DIR = ROOT / "figures"
 TABLE_DIR = ROOT / "tables"
 
-SEED = 279
+SEED = 279                # for the optional noise experiment (degrade.py), so reruns match
 
 # ---- SEGMENTER PARAMETERS (frozen) ----------------------------------------
 # Classical: Gaussian smooth -> Otsu -> distance transform -> watershed.
+# sigma and min_distance were set by hand (not tuned) and then frozen.
 CLASSICAL = dict(
     sigma=2.0,          # pre-threshold smoothing (px)
     min_distance=7,     # min separation between watershed seeds (px)
@@ -64,9 +75,11 @@ def mask_path(tag, seg, cond, image_id):
     return MASK_CACHE / tag / seg / seg_params_tag(seg) / cond / f"{image_id}.npz"
 
 # ---- PREPROCESSING PARAMETERS ---------------------------------------------
+# What each condition does is explained at the top of preprocessing.py.
 PREPROC = dict(
     norm_lo=1.0, norm_hi=99.8,     # percentile normalization
-    bg_sigma=50.0,                 # Gaussian background estimate (px), >> nucleus size
+    bg_sigma=50.0,                 # Gaussian background estimate (px). Much wider than a
+                                   #   nucleus (~28 px), so the blur keeps only the background.
     gauss_sigma=1.0,               # Gaussian denoising (px)
     nlm_h_factor=0.8,              # NLM strength = factor * estimated noise sigma
     rescale_factor=0.5,            # spatial downsampling
@@ -77,7 +90,8 @@ IOU_THRESHOLDS = (0.5, 0.75)       # instance F1 reported at these
 MORPH_IOU = 0.5                    # objects matched at this IoU feed morphology errors
 # Size-filtered scoring (sensitivity analysis): `run_experiments.py --min-area 30`
 # drops objects smaller than this from BOTH ground truth and predictions before
-# scoring. 30 px^2 is < 5% of a typical nucleus (~690 px^2); fixed before
-# looking at its effect on results.
+# scoring. 30 px^2 is < 5% of a typical nucleus (median test object 628 px^2),
+# and matches the classical min_size. We fixed it before looking at its effect
+# on the results.
 EVAL_MIN_AREA = 30
 MISS_SIZE_BINS = (0, 30, 100, 300)  # GT area bins (px^2) for the misses-by-size table

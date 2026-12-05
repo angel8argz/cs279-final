@@ -1,7 +1,16 @@
-"""Figures and tables sized for the written report. Reads the outputs of
-run_experiments.py, analyze.py and diagnostics.py; segments nothing.
+"""paper_figures.py: the figures and tables that go in our written report.
+
+CS 279 final project, Autumn 2026. Theresa Jiao, Angel Ochoa Rodriguez.
+
+analyze.py makes many figures for us to look at; this script makes the few
+that fit in a ~5 page report, with cleaner labels. It reads the outputs of
+run_experiments.py, analyze.py and diagnostics.py, so run those first. It
+segments nothing.
 
     python paper_figures.py
+
+To avoid cherry-picking a nice-looking example, the example image is chosen
+by a fixed rule (below), not by hand.
 
 figures/paper_example.{png,pdf}
     One typical test image, zoomed in (raw condition): the image, the answer
@@ -38,16 +47,19 @@ from diagnostics import cluster_figure, full_id, load_pred
 CROP = 200                      # px, side of the zoomed window in paper_example
 SEG_NAME = {"classical": "Classical", "cellpose": "Cellpose"}
 METRIC_NAME = {"f1_50": "F1@0.5", "f1_75": "F1@0.75", "dice": "Dice"}
-SUPERSCRIPT = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
+SUPERSCRIPT = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")   # for "10⁻⁵" in p-values
 
 
+# ---- small formatting helpers ---------------------------------------------------
 def _need(path):
+    """Read a CSV made by an earlier script, with a clear error if it is missing."""
     if not path.exists():
         raise SystemExit(f"missing {path}: run analyze.py and diagnostics.py first")
     return pd.read_csv(path)
 
 
 def minus(s):
+    """Use a real minus sign (−) instead of a hyphen (-) in the tables."""
     return s.replace("-", "−")
 
 
@@ -58,6 +70,7 @@ def sci(p):
 
 
 def diff(x):
+    """A difference with its sign, e.g. +0.004 or −0.042 (4 decimals if tiny)."""
     if x == 0:
         return "0.000"
     return minus(f"{x:+.4f}" if abs(x) < 0.001 else f"{x:+.3f}")
@@ -65,13 +78,17 @@ def diff(x):
 
 # ---- figure: one typical image ------------------------------------------------
 def typical_image():
+    """The test image closest to the median raw F1@0.5 for both tools at once."""
     r = pd.read_csv(config.RESULTS_DIR / "results.csv")
     w = r[r.cond == "raw"].pivot_table(index="image", columns="seg", values="f1_50")
+    # distance from the median, added up over the two tools; smallest wins
     image_id = (w - w.median()).abs().sum(axis=1).idxmin()
     return image_id, w.loc[image_id]
 
 
 def densest_window(gt, size, step=8):
+    """Slide a size x size box over the image (8 px steps) and return the spot
+    that holds the most whole nuclei: (count, top row, left column)."""
     boxes = np.array([p.bbox for p in regionprops(gt)])        # r0, c0, r1, c1
     best = (-1, 0, 0)
     for r0 in range(0, gt.shape[0] - size + 1, step):
@@ -84,12 +101,14 @@ def densest_window(gt, size, step=8):
 
 
 def outlines(ax, labels, color, lw):
+    """Draw each object's outline as a smooth line (vector graphics in the PDF)."""
     for k in np.unique(labels):
         if k:
             ax.contour(labels == k, levels=[0.5], colors=[color], linewidths=lw)
 
 
 def example_figure():
+    """Example figure: raw image, answer key, and both tools' outlines, zoomed in."""
     image_id, f1 = typical_image()
     img, gt = read_image(image_id), read_mask(image_id)
     n_inside, r0, c0 = densest_window(gt, CROP)
@@ -102,6 +121,7 @@ def example_figure():
     fig, axes = plt.subplots(1, 4, figsize=(10, 2.9), layout="constrained")
     axes[0].imshow(base, cmap="gray", vmin=0, vmax=1)
     axes[0].set_title("raw image", fontsize=9)
+    # 50 px scale bar in the bottom-right corner
     axes[0].plot([CROP - 62, CROP - 12], [CROP - 12] * 2, color="white", lw=2.5)
     axes[0].text(CROP - 37, CROP - 18, "50 px", color="white", ha="center", fontsize=7)
     axes[1].imshow(colors[gt[sl]], interpolation="nearest")
@@ -128,6 +148,7 @@ def example_figure():
 
 # ---- figure: A12_s7, 2 clusters ---------------------------------------------------
 def a12_figure():
+    """A12_s7, one of our two failure cases: its 2 largest clusters, both tools."""
     image_id = full_id("IXMtest_A12_s7")
     img, gt = read_image(image_id), read_mask(image_id)
     preds = {seg: load_pred(seg, "raw", image_id) for seg in SEG_ORDER}
@@ -136,6 +157,7 @@ def a12_figure():
 
 # ---- table: each condition vs raw -----------------------------------------------
 def vs_raw_table():
+    """Main results table: how much each condition changes F1 compared with raw."""
     s = _need(config.TABLE_DIR / "stats.csv")
     s = s[s.metric.isin(["f1_50", "f1_75"])]
     cols = [(seg, m) for seg in SEG_ORDER for m in ("f1_50", "f1_75")]
@@ -166,6 +188,7 @@ def vs_raw_table():
 
 # ---- table: classical vs Cellpose, raw ------------------------------------------
 def tools_table():
+    """Classical vs Cellpose on raw images, gathered from several earlier tables."""
     t = _need(config.TABLE_DIR / "tool_comparison.csv")
     t = t[t.cond == "raw"].set_index("metric")
     sp = _need(config.TABLE_DIR / "spacing_breakdown.csv")

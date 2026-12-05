@@ -1,4 +1,15 @@
-"""Tables, statistics and figures from the results CSVs. Never re-segments.
+"""analyze.py: turns the results CSVs into our tables, statistics and figures.
+
+CS 279 final project, Autumn 2026. Theresa Jiao, Angel Ochoa Rodriguez.
+
+Run this after run_experiments.py. It only reads the CSVs (and, for the
+overlays, the cached masks), so it never re-segments and takes seconds.
+
+The main statistical test: for each condition, we compare its per-image
+score with raw on the SAME 50 images (paired), using a Wilcoxon signed-rank
+test. We use Wilcoxon instead of a paired t-test because it does not assume
+the per-image differences are normally distributed. With 6 conditions tested against
+raw, some small p-values would show up by chance, so we Holm-correct them.
 
     python analyze.py                # everything
     python analyze.py --no-overlays  # skip overlays (they need data/ + cached masks)
@@ -30,7 +41,7 @@ Code drafted with AI assistance (Claude, Anthropic) and reviewed by the team.
 import argparse
 
 import matplotlib
-matplotlib.use("Agg")
+matplotlib.use("Agg")       # save figures to files without opening a window
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -41,6 +52,8 @@ from statsmodels.stats.multitest import multipletests
 import config
 from preprocessing import CONDITIONS
 
+# Shared plot settings. diagnostics.py and paper_figures.py import these too,
+# so every figure uses the same colors and order.
 COND_ORDER = list(CONDITIONS)
 SEG_ORDER = ["classical", "cellpose"]
 SEG_COLORS = {"classical": "#2a78d6", "cellpose": "#eb6834"}
@@ -61,6 +74,7 @@ plt.rcParams.update({
 
 
 def save(fig, name):
+    """Save a figure as PNG and PDF (the PDF stays sharp when zoomed), then close it."""
     config.FIG_DIR.mkdir(exist_ok=True)
     for ext in ("png", "pdf"):
         fig.savefig(config.FIG_DIR / f"{name}{SUFFIX}.{ext}", bbox_inches="tight")
@@ -79,6 +93,7 @@ def write_md(df, path, floatfmt="{:.3f}"):
 
 
 def ordered(df):
+    """Sort rows by segmenter, then condition, in our fixed order (not alphabetical)."""
     df = df.copy()
     df["cond"] = pd.Categorical(df["cond"], [c for c in COND_ORDER if c in set(df["cond"])], ordered=True)
     df["seg"] = pd.Categorical(df["seg"], [s for s in SEG_ORDER if s in set(df["seg"])], ordered=True)
@@ -87,6 +102,7 @@ def ordered(df):
 
 # ---- tables ---------------------------------------------------------------
 def summary_table(df):
+    """Mean and SD of each metric over the 50 images, per segmenter x condition."""
     g = df.groupby(["seg", "cond"], observed=True)[METRICS]
     mean, sd = g.mean(), g.std()
     mean.round(4).add_suffix("_mean").join(sd.round(4).add_suffix("_sd")).to_csv(
@@ -100,9 +116,11 @@ def summary_table(df):
 
 
 def stats_table(df):
+    """Each condition vs raw, paired by image (see the test described at the top)."""
     out = []
     for seg in [s for s in SEG_ORDER if s in set(df["seg"])]:
         for metric in TEST_METRICS:
+            # one row per image, one column per condition
             wide = df[df.seg == seg].pivot_table(index="image", columns="cond",
                                                  values=metric, observed=True)
             conds = [c for c in COND_ORDER if c in wide.columns and c != "raw"]
@@ -110,12 +128,14 @@ def stats_table(df):
             for c in conds:
                 pair = wide[["raw", c]].dropna()
                 diff = pair[c] - pair["raw"]
+                # Wilcoxon fails if every difference is 0; that case is "no change" (p = 1)
                 p = 1.0 if np.allclose(diff, 0) else wilcoxon(pair[c], pair["raw"]).pvalue
                 rows.append(dict(seg=seg, metric=metric, cond=c, n=len(diff),
                                  raw_median=pair["raw"].median(), cond_median=pair[c].median(),
                                  median_diff=diff.median(), n_better=int((diff > 0).sum()),
                                  n_worse=int((diff < 0).sum()), p=p))
             if rows:
+                # Holm correction across the conditions for this segmenter x metric
                 adj = multipletests([r["p"] for r in rows], method="holm")[1]
                 for r, a in zip(rows, adj):
                     r["p_holm"] = a
@@ -127,6 +147,9 @@ def stats_table(df):
 
 
 def morph_table(mo):
+    """Shape errors of matched nuclei. "bias" keeps the sign (do we shrink or
+    grow nuclei on average?); "abs_err" ignores it (how far off are we?).
+    Area bias is a median, so a few nuclei with huge errors can't dominate it."""
     mo = mo.assign(abs_area_rel=mo.area_rel_err.abs(), abs_ecc=mo.ecc_err.abs(),
                    abs_solidity=mo.solidity_err.abs())
     g = mo.groupby(["seg", "cond"], observed=True)
@@ -163,6 +186,7 @@ def _box(ax, data, y, ylabel, zero_line=False, points=True):
 
 
 def _one_legend(fig, axes):
+    """Replace each subplot's legend with one shared legend above the figure."""
     handles, labels = axes[0].get_legend_handles_labels()
     for ax in axes:
         if ax.get_legend():
@@ -172,6 +196,7 @@ def _one_legend(fig, axes):
 
 
 def fig_f1(df):
+    """Our main figure: per-image F1 at both IoU thresholds."""
     fig, axes = plt.subplots(1, 2, figsize=(10, 3.8), sharey=True, layout="constrained")
     _box(axes[0], df, "f1_50", "instance F1 (per image)")
     _box(axes[1], df, "f1_75", "instance F1 (per image)")
@@ -196,6 +221,8 @@ def fig_morph(mo):
 
 
 def fig_nn(df):
+    """Spacing error per image: positive means the tool's nuclei look farther
+    apart than they really are (for example, because it missed some)."""
     df = df.assign(nn_err=df.nn_pred - df.nn_gt)
     fig, ax = plt.subplots(figsize=(6.5, 3.6), layout="constrained")
     _box(ax, df, "nn_err", "pred − true (px)", zero_line=True)
@@ -205,6 +232,7 @@ def fig_nn(df):
 
 
 def fig_degradation():
+    """Clean vs degraded images (optional experiment; skipped if not run)."""
     frames = [pd.read_csv(p) for p in [config.RESULTS_DIR / "results.csv",
                                        config.RESULTS_DIR / "results_noise.csv",
                                        config.RESULTS_DIR / "results_illum.csv"] if p.exists()]
@@ -232,10 +260,13 @@ def fig_degradation():
 
 
 def fig_overlays(df):
+    """Outlines drawn on the images, so we can see what the scores mean:
+    best and worst raw image, and the image that changed the most vs raw."""
     from skimage.segmentation import find_boundaries
     from data import read_image, read_mask
 
     def panel(ax, image_id, cond, seg, tag="clean"):
+        # one image with the answer key outlined in aqua and the prediction in orange
         cache = config.mask_path(tag, seg, cond, image_id)
         if not cache.exists():
             ax.axis("off")
@@ -258,6 +289,7 @@ def fig_overlays(df):
         others = [c for c in wide.columns if c != "raw"]
         if raw.empty or not others:
             continue
+        # the (image, condition) whose F1 moved the most away from raw, in either direction
         delta = wide[others].sub(wide["raw"], axis=0)
         img_x, cond_x = delta.abs().stack().idxmax()
         fig, axes = plt.subplots(2, 2, figsize=(10, 8.4), layout="constrained")
@@ -305,6 +337,7 @@ def main():
     morph_table(mo)
     if ob_path.exists():
         misses_table(ordered(pd.read_csv(ob_path)))
+    # runtime: mean seconds per image for each segmenter x condition
     rt = df.groupby(["seg", "cond"], observed=True).seg_time.mean().round(3)
     rt.to_csv(config.TABLE_DIR / f"runtime{SUFFIX}.csv")
 

@@ -1,4 +1,10 @@
-"""Scoring a predicted label image against ground truth.
+"""metrics.py: scores one predicted label image against the ground truth.
+
+CS 279 final project, Autumn 2026. Theresa Jiao, Angel Ochoa Rodriguez.
+
+Everything here works on label images (0 = background, 1..N = nuclei) and
+uses only numpy/scipy (plus scikit-image regionprops for morphology), so it
+can be unit-tested on tiny hand-made arrays (tests/test_metrics.py).
 
 - dice_iou: foreground (semantic) overlap.
 - iou_matrix + match: one-to-one object matching. Hungarian assignment
@@ -52,6 +58,9 @@ def gt_match_flags(pred, gt, thr=0.5):
 
 
 def dice_iou(pred, gt):
+    """Pixel overlap of foreground vs foreground, ignoring which nucleus is
+    which (so it can't tell one merged blob from three separate nuclei).
+    Two empty masks count as a perfect match."""
     p, g = np.asarray(pred) > 0, np.asarray(gt) > 0
     inter = np.logical_and(p, g).sum()
     union = np.logical_or(p, g).sum()
@@ -65,6 +74,9 @@ def iou_matrix(pred, gt):
     """IoU[i, j] between gt object i+1 and pred object j+1 (labels made sequential)."""
     pred, n_pred = _sequential(pred)
     gt, n_gt = _sequential(gt)
+    # Overlap table in one pass: give each (gt label, pred label) pair its own
+    # number, then count pixels per number. overlap[i, j] = pixels where gt is
+    # i and pred is j (row/column 0 = background).
     overlap = np.bincount(gt.ravel() * (n_pred + 1) + pred.ravel(),
                           minlength=(n_gt + 1) * (n_pred + 1)).reshape(n_gt + 1, n_pred + 1)
     area_gt = overlap.sum(axis=1, keepdims=True)
@@ -79,17 +91,21 @@ def match(iou, thr):
     """List of (gt_index, pred_index, iou) with iou >= thr, one-to-one (0-based)."""
     if iou.size == 0:
         return []
+    # Hungarian algorithm: pairs each true object with at most one prediction.
+    # It minimizes total cost, so we pass -iou to maximize total IoU instead.
     rows, cols = linear_sum_assignment(-iou)
     return [(r, c, iou[r, c]) for r, c in zip(rows, cols) if iou[r, c] >= thr]
 
 
 def instance_scores(pred, gt, thresholds=(0.5, 0.75)):
+    """Object counts, count error, and TP/FP/FN/F1 at each IoU threshold.
+    Keys look like "f1_50" (threshold 0.5) and "f1_75" (threshold 0.75)."""
     iou, _, _ = iou_matrix(pred, gt)
     n_gt, n_pred = iou.shape
     out = dict(n_gt=n_gt, n_pred=n_pred, count_err=n_pred - n_gt)
     for thr in thresholds:
-        tp = len(match(iou, thr))
-        fp, fn = n_pred - tp, n_gt - tp
+        tp = len(match(iou, thr))           # true positives: matched pairs
+        fp, fn = n_pred - tp, n_gt - tp     # unmatched predictions / unmatched true nuclei
         denom = 2 * tp + fp + fn
         tag = f"{int(round(thr * 100))}"
         out[f"tp_{tag}"], out[f"fp_{tag}"], out[f"fn_{tag}"] = tp, fp, fn
@@ -109,7 +125,7 @@ def morph_errors(pred, gt, thr=0.5):
     pp = {r.label: r for r in regionprops(pred_s)}
     rows = []
     for gi, pi, v in pairs:
-        g, p = gp[gi + 1], pp[pi + 1]
+        g, p = gp[gi + 1], pp[pi + 1]       # +1: match() indices start at 0, labels at 1
         rows.append(dict(
             iou=float(v),
             area_true=float(g.area), area_err=float(p.area - g.area),
@@ -122,9 +138,12 @@ def morph_errors(pred, gt, thr=0.5):
 
 
 def centroids(labels):
+    """(row, col) centre of each object, as an N x 2 array."""
     labels, n = _sequential(labels)
     if n == 0:
         return np.zeros((0, 2))
+    # centre = average row and column of the object's pixels, done for all
+    # objects at once with weighted bincounts
     idx = np.indices(labels.shape).reshape(2, -1)
     lab = labels.ravel()
     counts = np.bincount(lab, minlength=n + 1)[1:]
@@ -138,5 +157,7 @@ def nn_distance(labels):
     c = centroids(labels)
     if len(c) < 2:
         return float("nan")
+    # k=2 because each point's closest match is itself (distance 0);
+    # the second column is the real nearest neighbour
     d, _ = cKDTree(c).query(c, k=2)
     return float(np.median(d[:, 1]))

@@ -1,4 +1,11 @@
-"""Check diagnostics.classify on a hand-built image with one object of each outcome.
+"""test_diagnostics.py: checks diagnostics.classify(), which sorts every missed
+nucleus into a reason (merged, outlined too poorly, not detected).
+
+CS 279 final project, Autumn 2026. Theresa Jiao, Angel Ochoa Rodriguez.
+
+We hand-build one small image with one example of each outcome, so we know
+exactly what the answer should be.
+
 Run: pytest  (or: python tests/test_diagnostics.py)
 Code drafted with AI assistance (Claude, Anthropic) and reviewed by the team.
 """
@@ -7,6 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
+# let the tests import our modules from the folder above
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from diagnostics import OUTCOMES, classify  # noqa: E402
 

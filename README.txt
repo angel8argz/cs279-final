@@ -21,8 +21,9 @@ Setup (Python 3.11; tested layout uses uv, plain venv + pip also works)
   source .venv/bin/activate
   uv pip freeze > requirements-lock.txt      # record exact versions used
 
-Data (BBBC039v1, ~300 MB total; not included in code.zip)
----------------------------------------------------------
+Data (BBBC039v1, ~81 MB download, ~140 MB unzipped; not in code.zip)
+--------------------------------------------------------------------
+Dataset page: https://bbbc.broadinstitute.org/BBBC039
   mkdir -p data/raw && cd data/raw
   curl -LO https://data.broadinstitute.org/bbbc/BBBC039/images.zip
   curl -LO https://data.broadinstitute.org/bbbc/BBBC039/masks.zip

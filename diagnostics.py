@@ -1,7 +1,14 @@
-"""Follow-up diagnostics on the clean (all-objects) results. Reads results/ and
-the cached masks; segments only for the optional --sweep.
+"""diagnostics.py: follow-up checks we ran to explain surprising results.
 
-    python diagnostics.py tools        # Cellpose vs classical, paired by image
+CS 279 final project, Autumn 2026. Theresa Jiao, Angel Ochoa Rodriguez.
+
+After the main run, a few results needed explaining: Is Cellpose really
+better than the classical method, or is it chance? Why is Cellpose's spacing
+error bigger even though it is more accurate? Why do two images (A12_s7 and
+F12_s8) fail so badly? Each question gets one subcommand. This script reads
+results/ and the cached masks; it segments only for the optional --sweep.
+
+    python diagnostics.py tools       # Cellpose vs classical, paired by image
     python diagnostics.py spacing      # why nearest-neighbour spacing errors differ
     python diagnostics.py inspect IXMtest_A12_s7 [--sweep]   # one image in depth
     python diagnostics.py all          # tools + spacing + A12_s7 (with sweep) + F12_s8
@@ -45,10 +52,11 @@ from metrics import centroids, instance_scores, iou_matrix, match, nn_distance
 SIZE_EDGES = [0, 30, 100, 300, np.inf]
 SIZE_NAMES = ["<30 px", "30-100 px", "100-300 px", ">=300 px"]
 OUTCOMES = ["found", "merged into one outline", "outlined too poorly", "not detected"]
-MERGE_COVER = 0.3
+MERGE_COVER = 0.3   # an outline "covers" a true object if it overlaps >= 30% of it
 
 
 def full_id(prefix):
+    """Full test image id from a short prefix (the real ids are very long)."""
     ids = [i for i in split_ids() if i.startswith(prefix)]
     if len(ids) != 1:
         raise SystemExit(f"{prefix!r} matches {len(ids)} test images")
@@ -56,6 +64,7 @@ def full_id(prefix):
 
 
 def load_pred(seg, cond, image_id):
+    """A predicted mask saved by run_experiments.py (main, clean run)."""
     return np.load(config.mask_path("clean", seg, cond, image_id))["mask"].astype(np.int32)
 
 
@@ -65,6 +74,7 @@ def nn_each(c):
 
 
 def nanmed(a):
+    """Median that skips NaNs (and returns NaN, without a warning, if all are NaN)."""
     a = np.asarray(a, float)
     return float(np.nanmedian(a)) if np.isfinite(a).any() else np.nan
 
@@ -77,6 +87,8 @@ def classify(pred, gt, thr=0.5):
     hit_g, hit_p = np.zeros(n_gt, bool), np.zeros(n_pred, bool)
     for g, p, _ in match(iou, thr):
         hit_g[g], hit_p[p] = True, True
+    # ov[g, p] = pixels shared by true object g and prediction p (same trick
+    # as metrics.iou_matrix)
     ov = np.bincount(gt_s.ravel() * (n_pred + 1) + pred_s.ravel(),
                      minlength=(n_gt + 1) * (n_pred + 1)).reshape(n_gt + 1, n_pred + 1)[1:, 1:]
     g_area = np.bincount(gt_s.ravel(), minlength=n_gt + 1)[1:]
@@ -86,6 +98,7 @@ def classify(pred, gt, thr=0.5):
         if hit_g[g]:
             outcome.append(OUTCOMES[0])
             continue
+        # not matched: look at the prediction that overlaps this object the most
         p = int(ov[g].argmax()) if n_pred else -1
         if p < 0 or ov[g, p] == 0:
             outcome.append(OUTCOMES[3])
@@ -100,6 +113,7 @@ def classify(pred, gt, thr=0.5):
 
 # ---- tools ------------------------------------------------------------------
 def tool_comparison():
+    """Cellpose vs classical on the same images (paired Wilcoxon, Holm-corrected)."""
     df = pd.read_csv(config.RESULTS_DIR / "results.csv")
     rows = []
     for metric in ["f1_50", "f1_75", "dice"]:
@@ -124,6 +138,9 @@ def tool_comparison():
 
 # ---- spacing ----------------------------------------------------------------
 def spacing_breakdown():
+    """Split each tool's spacing error into its parts: misses push the spacing up
+    (fewer nuclei = farther apart), and false alarms squeezed between real
+    nuclei pull it down."""
     rows = []
     for image_id in split_ids():
         gt = read_mask(image_id)
@@ -156,6 +173,7 @@ def spacing_breakdown():
 
 # ---- inspect one image ------------------------------------------------------
 def inspect(prefix, sweep=False):
+    """Everything about one image, written to tables/inspect_<image>.md."""
     image_id = full_id(prefix)
     short = image_id[:14].removeprefix("IXMtest_")     # e.g. "A12_s7"
     img, gt = read_image(image_id), read_mask(image_id)
@@ -197,6 +215,8 @@ def inspect(prefix, sweep=False):
     lines += ["## F1 at IoU 0.5 by condition", ""] + _md_table(f1) + [""]
 
     if sweep:
+        # Would different settings have fixed this image? (diagnosis only: the
+        # pipeline still uses the frozen settings for every image)
         from segmenters import cellpose_seg, classical
         diam = np.median(np.sqrt(4 * areas / np.pi))
         rows = [dict(setting=f"Cellpose diameter {d}" + (" (pipeline)" if d == config.CELLPOSE_DIAMETER else ""),
@@ -215,11 +235,13 @@ def inspect(prefix, sweep=False):
 
 
 def _score(pred, gt):
+    """Number of outlines and F1 at IoU 0.5, for the sweep table."""
     s = instance_scores(pred, gt, (0.5,))
     return dict(outlines=s["n_pred"], f1_50=round(s["f1_50"], 3))
 
 
 def _md_table(df):
+    """DataFrame -> list of markdown table lines (values printed as-is)."""
     cols = [str(c) for c in df.columns]
     out = ["| " + " | ".join(cols) + " |", "|" + "---|" * len(cols)]
     out += ["| " + " | ".join(str(v) for v in row) + " |" for row in df.itertuples(index=False)]
@@ -230,6 +252,8 @@ def cluster_figure(image_id, img, gt, preds, name, n_clusters=4):
     """Zoomed panels of the n_clusters largest groups of touching true objects
     (image, answer key, each tool's outlines); saved as figures/<name>."""
     from skimage.segmentation import find_boundaries
+    # grow every true object by 6 px so that nuclei that touch (or nearly touch)
+    # join into one blob; each blob is a "cluster"
     clusters, n = ndi.label(ndi.binary_dilation(gt > 0, iterations=6))
     counts = sorted(((len(np.unique(gt[clusters == k])) - 1, k) for k in range(1, n + 1)),
                     reverse=True)
@@ -241,8 +265,9 @@ def cluster_figure(image_id, img, gt, preds, name, n_clusters=4):
     fig, axes = plt.subplots(len(top), 4, figsize=(11, 2.8 * len(top)), squeeze=False,
                              layout="constrained")
     for i, k in enumerate(top):
+        # crop a box around the cluster, with 8 px of margin
         ys, xs = np.where(clusters == k)
-        sl = (slice(max(ys.min() - 8, 0), ys.max() + 9), slice(max(xs.min() - 8, 0), xs.max() + 9))
+        sl =(slice(max(ys.min() - 8, 0), ys.max() + 9), slice(max(xs.min() - 8, 0), xs.max() + 9))
         crop = np.repeat(base[sl][..., None], 3, 2)
         panels = [("image", crop), (f"answer key ({len(np.unique(gt[sl])) - 1} objects)", colors[gt[sl]])]
         for seg in SEG_ORDER:

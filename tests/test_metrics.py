@@ -1,4 +1,12 @@
-"""Sanity checks for metrics.py on hand-built label images with known answers.
+"""test_metrics.py: sanity checks for metrics.py.
+
+CS 279 final project, Autumn 2026. Theresa Jiao, Angel Ochoa Rodriguez.
+
+Every test builds a tiny label image out of squares, where we can work out
+the right answer by hand (for example, a 10x10 square shifted 2 px has
+IoU 80/120). If the scoring code is wrong, every result in the project is
+wrong, so we wanted these checked before trusting any numbers.
+
 Run: pytest  (or: python tests/test_metrics.py)
 Code drafted with AI assistance (Claude, Anthropic) and reviewed by the team.
 """
@@ -7,12 +15,14 @@ from pathlib import Path
 
 import numpy as np
 
+# let the tests import our modules from the folder above
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from metrics import (dice_iou, drop_small, gt_match_flags, instance_scores,  # noqa: E402
                      iou_matrix, nn_distance)
 
 
 def square(shape, r0, c0, size, label=1, out=None):
+    """Draw a size x size square with value label (on a new image, or on out)."""
     out = np.zeros(shape, np.int32) if out is None else out
     out[r0:r0 + size, c0:c0 + size] = label
     return out
@@ -90,6 +100,7 @@ def test_nn_distance():
     assert np.isclose(nn_distance(lab), 10.0)
 
 
+# lets us run the tests without pytest
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

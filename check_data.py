@@ -1,17 +1,26 @@
-"""Run once after downloading BBBC039. Confirms the data matches what data.py
-assumes, and prints the Cellpose diameter to put in config.py.
+"""check_data.py: one-time check that the dataset loads the way data.py expects.
+
+CS 279 final project, Autumn 2026. Theresa Jiao, Angel Ochoa Rodriguez.
+
+Run it once after downloading BBBC039:
 
     python check_data.py
 
-Checks: split sizes; every test image has a mask; how many nuclei each PNG
-mask decodes to (regions per mask value); median nucleus diameter on the
-TRAINING split. Writes figures/data_check.png: two test images with GT
-outlines (top) and the decoded GT with one random color per nucleus (bottom).
+It prints:
+  - how many images are in each split (expect 100 / 50 / 50)
+  - whether any test image is missing its mask
+  - how many nuclei the first few masks decode to (regions per mask value),
+    which is how we confirmed our fix to the mask decoding
+  - the median nucleus diameter on the TRAINING split. We copied this
+    number into config.CELLPOSE_DIAMETER (28.3 px).
+It also writes figures/data_check.png: two test images with ground-truth
+outlines (top), and the decoded masks with one random color per nucleus
+(bottom). Touching nuclei should get different colors.
 
 Code drafted with AI assistance (Claude, Anthropic) and reviewed by the team.
 """
 import matplotlib
-matplotlib.use("Agg")
+matplotlib.use("Agg")       # save figures to files without opening a window
 import matplotlib.pyplot as plt
 import numpy as np
 from skimage import io
@@ -42,9 +51,12 @@ def main():
     print("  Expect roughly 50-200 nuclei per image with a median area of a few hundred px.\n"
           "  In figures/data_check.png, touching nuclei should have different colors.")
 
+    # Cellpose needs the typical nucleus diameter. We measure it on the training
+    # split (not the test split) so the test images never influence a setting.
     diam = []
     for image_id in split_ids(config.CALIB_SPLIT):
         areas = np.bincount(read_mask(image_id).ravel())[1:]
+        # diameter of a circle with the same area: area = pi * d^2 / 4
         diam.extend(np.sqrt(4 * areas[areas > 0] / np.pi))
     print(f"\nmedian nucleus diameter, {config.CALIB_SPLIT} split: {np.median(diam):.1f} px "
           f"(config.CELLPOSE_DIAMETER is {config.CELLPOSE_DIAMETER})")
@@ -53,6 +65,7 @@ def main():
     rng = np.random.default_rng(0)
     for col, image_id in enumerate(test[:2]):
         img, gt = read_image(image_id), read_mask(image_id)
+        # stretch brightness for display only, then make it RGB so outlines can be colored
         lo, hi = np.percentile(img, [1, 99.8])
         rgb = np.repeat(np.clip((img - lo) / (hi - lo), 0, 1)[..., None], 3, axis=2)
         rgb[find_boundaries(gt, mode="inner")] = (0.106, 0.686, 0.478)

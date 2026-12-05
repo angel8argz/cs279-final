@@ -1,4 +1,11 @@
-"""Run the images x conditions x segmenters grid and write results CSVs.
+"""run_experiments.py: the main experiment. Runs every image x condition x segmenter.
+
+CS 279 final project, Autumn 2026. Theresa Jiao, Angel Ochoa Rodriguez.
+
+For each of the 50 test images, we apply each of the 7 preprocessing
+conditions, segment the result with both segmenters, and score the
+prediction against the ground truth. That is 50 x 7 x 2 = 700 runs, one row
+each in results/results.csv. analyze.py then makes the tables and figures.
 
     python run_experiments.py                      # full grid, 50 test images
     python run_experiments.py --n 3 --conditions raw    # smoke test
@@ -39,8 +46,12 @@ from segmenters import SEGMENTERS
 
 
 def to_gt_shape(pred, shape):
+    """Resize a predicted mask back to the ground-truth size (needed after
+    the rescale condition). Other masks are returned unchanged."""
     if pred.shape == tuple(shape):
         return pred
+    # order=0 is nearest neighbour: it copies label ids instead of averaging
+    # them (averaging labels 3 and 5 would invent a fake nucleus 4)
     out = resize(pred, shape, order=0, preserve_range=True, anti_aliasing=False)
     return out.astype(np.int32)
 
@@ -57,6 +68,8 @@ def main():
                          f"(sensitivity analysis; config.EVAL_MIN_AREA = {config.EVAL_MIN_AREA})")
     args = ap.parse_args()
 
+    # Output file names: results.csv for the main run, plus a suffix for
+    # degraded, size-filtered or partial runs so they never overwrite it.
     tag = args.degrade or "clean"
     suffix = "" if tag == "clean" else f"_{tag}"
     if args.min_area:
@@ -72,11 +85,13 @@ def main():
     for k, (image_id, img, gt_full) in enumerate(load_pairs(n=args.n)):
         if args.degrade:
             img = degrade(img, args.degrade, k)
-        gt = drop_small(gt_full, args.min_area)
+        gt = drop_small(gt_full, args.min_area)       # no-op unless --min-area
         nn_gt = nn_distance(gt)
         for cond in args.conditions:
             x = None                                  # preprocess lazily (skip if all cached)
             for seg in args.segmenters:
+                # Cellpose takes about half a second per image on our laptop CPU, so we
+                # save every predicted mask and reuse it on later runs.
                 cache = config.mask_path(tag, seg, cond, image_id)
                 if cache.exists() and not args.force:
                     z = np.load(cache)
@@ -91,6 +106,8 @@ def main():
                     cache.parent.mkdir(parents=True, exist_ok=True)
                     np.savez_compressed(cache, mask=pred.astype(np.uint16), seg_time=seg_time)
 
+                # score it: one row per image/condition/segmenter, one row per
+                # matched nucleus (morph), one row per true nucleus (objects)
                 pred = drop_small(pred, args.min_area)
                 d, i = dice_iou(pred, gt)
                 rows.append(dict(image=image_id, cond=cond, seg=seg, degrade=tag,
@@ -101,6 +118,7 @@ def main():
                 areas, hit = gt_match_flags(pred, gt, config.MORPH_IOU)
                 objects.extend(dict(image=image_id, cond=cond, seg=seg, degrade=tag,
                                     gt_area=int(a), matched=bool(h)) for a, h in zip(areas, hit))
+        # progress line, so we can tell a long run is still going
         last = [r for r in rows if r["image"] == image_id]
         summary = "  ".join(f"{r['seg'][:4]}/{r['cond']}={r['f1_50']:.2f}" for r in last[:4])
         print(f"[{k + 1}] {image_id[:30]}  {summary}  ({time.time() - t_start:.0f}s)", flush=True)

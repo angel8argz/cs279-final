@@ -1,5 +1,13 @@
-"""Checks for preprocessing.py and the classical segmenter on a synthetic image.
-Needs scikit-image (does not need Cellpose or the dataset).
+"""test_pipeline.py: checks for preprocessing.py and the classical segmenter.
+
+CS 279 final project, Autumn 2026. Theresa Jiao, Angel Ochoa Rodriguez.
+
+Uses a fake image (six bright disks on a noisy background), so it needs
+scikit-image but not Cellpose or the dataset, and runs in a few seconds.
+The point: if the classical method can't find six clean, separate disks,
+something is broken before we even look at real data.
+
+Run: pytest
 Code drafted with AI assistance (Claude, Anthropic) and reviewed by the team.
 """
 import sys
@@ -7,6 +15,7 @@ from pathlib import Path
 
 import numpy as np
 
+# let the tests import our modules from the folder above
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from metrics import instance_scores  # noqa: E402
 from preprocessing import CONDITIONS  # noqa: E402
