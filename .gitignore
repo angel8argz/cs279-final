@@ -1,7 +1,8 @@
-# Generated outputs: each person regenerates these by running the pipeline
-results/
-figures/
-tables/
+# Generated outputs. The result CSVs, logs, figures and tables are committed
+# so the results can be read without rerunning anything. The mask cache and
+# the old v1 archive are not (the pipeline rebuilds the cache).
+results/masks/
+results/archive_v1/
 code.zip
 
 # Dataset: download with the commands in README.txt
@@ -9,6 +10,7 @@ data/
 
 # Local-only notes and tool settings (all Markdown: CLAUDE.md, CHANGES.md, report.md, ...)
 *.md
+!tables/*.md
 .claude/
 
 # Python / OS junk

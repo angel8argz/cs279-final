@@ -1,0 +1,15 @@
+seg,cond,seg_time
+classical,raw,0.038
+classical,norm,0.037
+classical,bgsub,0.036
+classical,gauss,0.036
+classical,nlm,0.037
+classical,rescale,0.013
+classical,combined,0.036
+cellpose,raw,0.521
+cellpose,norm,0.47
+cellpose,bgsub,0.447
+cellpose,gauss,0.457
+cellpose,nlm,0.467
+cellpose,rescale,0.132
+cellpose,combined,0.452

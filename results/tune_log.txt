@@ -1,0 +1,28 @@
+50 validation images
+{'seg': 'classical', 'min_size': 30, 'f1_50': np.float64(0.8207), 'f1_75': np.float64(0.714), 'f1_50_min30': np.float64(0.8396), 'n_true': 5896, 'n_pred': 5518, 'count_err_per_image': -7.56, 'small_found': 54, 'small_total': 450, 'seconds': 3.4452}
+{'seg': 'classical', 'min_size': 20, 'f1_50': np.float64(0.8201), 'f1_75': np.float64(0.713), 'f1_50_min30': np.float64(0.8396), 'n_true': 5896, 'n_pred': 5552, 'count_err_per_image': -6.88, 'small_found': 60, 'small_total': 450, 'seconds': 3.3941}
+{'seg': 'classical', 'min_size': 10, 'f1_50': np.float64(0.8185), 'f1_75': np.float64(0.7113), 'f1_50_min30': np.float64(0.8396), 'n_true': 5896, 'n_pred': 5598, 'count_err_per_image': -5.96, 'small_found': 63, 'small_total': 450, 'seconds': 3.3907}
+{'seg': 'classical', 'min_size': 5, 'f1_50': np.float64(0.8168), 'f1_75': np.float64(0.7098), 'f1_50_min30': np.float64(0.8396), 'n_true': 5896, 'n_pred': 5638, 'count_err_per_image': -5.16, 'small_found': 63, 'small_total': 450, 'seconds': 3.4624}
+{'seg': 'classical', 'min_size': 0, 'f1_50': np.float64(0.8147), 'f1_75': np.float64(0.708), 'f1_50_min30': np.float64(0.8396), 'n_true': 5896, 'n_pred': 5685, 'count_err_per_image': -4.22, 'small_found': 63, 'small_total': 450, 'seconds': 3.4059}
+{'seg': 'cellpose', 'min_size': 15, 'cellprob_threshold': 0.0, 'f1_50': np.float64(0.9465), 'f1_75': np.float64(0.9312), 'f1_50_min30': np.float64(0.9699), 'n_true': 5896, 'n_pred': 5429, 'count_err_per_image': -9.34, 'small_found': 91, 'small_total': 450, 'seconds': 27.5628}
+{'seg': 'cellpose', 'min_size': 15, 'cellprob_threshold': -1.0, 'f1_50': np.float64(0.9458), 'f1_75': np.float64(0.9295), 'f1_50_min30': np.float64(0.9697), 'n_true': 5896, 'n_pred': 5413, 'count_err_per_image': -9.66, 'small_found': 83, 'small_total': 450, 'seconds': 25.4987}
+no seeds found in get_masks_torch - no masks found.
+{'seg': 'cellpose', 'min_size': 15, 'cellprob_threshold': -2.0, 'f1_50': np.float64(0.9417), 'f1_75': np.float64(0.9129), 'f1_50_min30': np.float64(0.9659), 'n_true': 5896, 'n_pred': 5383, 'count_err_per_image': -10.26, 'small_found': 65, 'small_total': 450, 'seconds': 26.3767}
+no seeds found in get_masks_torch - no masks found.
+{'seg': 'cellpose', 'min_size': 15, 'cellprob_threshold': -3.0, 'f1_50': np.float64(0.9374), 'f1_75': np.float64(0.8839), 'f1_50_min30': np.float64(0.9614), 'n_true': 5896, 'n_pred': 5341, 'count_err_per_image': -11.1, 'small_found': 41, 'small_total': 450, 'seconds': 27.5878}
+{'seg': 'cellpose', 'min_size': 8, 'cellprob_threshold': 0.0, 'f1_50': np.float64(0.9465), 'f1_75': np.float64(0.9312), 'f1_50_min30': np.float64(0.9699), 'n_true': 5896, 'n_pred': 5429, 'count_err_per_image': -9.34, 'small_found': 91, 'small_total': 450, 'seconds': 24.8433}
+{'seg': 'cellpose', 'min_size': 8, 'cellprob_threshold': -1.0, 'f1_50': np.float64(0.9458), 'f1_75': np.float64(0.9295), 'f1_50_min30': np.float64(0.97), 'n_true': 5896, 'n_pred': 5415, 'count_err_per_image': -9.62, 'small_found': 83, 'small_total': 450, 'seconds': 25.7349}
+no seeds found in get_masks_torch - no masks found.
+{'seg': 'cellpose', 'min_size': 8, 'cellprob_threshold': -2.0, 'f1_50': np.float64(0.9417), 'f1_75': np.float64(0.9129), 'f1_50_min30': np.float64(0.9663), 'n_true': 5896, 'n_pred': 5387, 'count_err_per_image': -10.18, 'small_found': 65, 'small_total': 450, 'seconds': 26.4019}
+no seeds found in get_masks_torch - no masks found.
+{'seg': 'cellpose', 'min_size': 8, 'cellprob_threshold': -3.0, 'f1_50': np.float64(0.9373), 'f1_75': np.float64(0.8837), 'f1_50_min30': np.float64(0.9614), 'n_true': 5896, 'n_pred': 5345, 'count_err_per_image': -11.02, 'small_found': 41, 'small_total': 450, 'seconds': 27.1462}
+{'seg': 'cellpose', 'min_size': 0, 'cellprob_threshold': 0.0, 'f1_50': np.float64(0.9465), 'f1_75': np.float64(0.9312), 'f1_50_min30': np.float64(0.9699), 'n_true': 5896, 'n_pred': 5429, 'count_err_per_image': -9.34, 'small_found': 91, 'small_total': 450, 'seconds': 24.8713}
+{'seg': 'cellpose', 'min_size': 0, 'cellprob_threshold': -1.0, 'f1_50': np.float64(0.9458), 'f1_75': np.float64(0.9295), 'f1_50_min30': np.float64(0.9703), 'n_true': 5896, 'n_pred': 5420, 'count_err_per_image': -9.52, 'small_found': 83, 'small_total': 450, 'seconds': 26.3935}
+no seeds found in get_masks_torch - no masks found.
+{'seg': 'cellpose', 'min_size': 0, 'cellprob_threshold': -2.0, 'f1_50': np.float64(0.9418), 'f1_75': np.float64(0.9131), 'f1_50_min30': np.float64(0.9671), 'n_true': 5896, 'n_pred': 5395, 'count_err_per_image': -10.02, 'small_found': 65, 'small_total': 450, 'seconds': 27.3027}
+no seeds found in get_masks_torch - no masks found.
+{'seg': 'cellpose', 'min_size': 0, 'cellprob_threshold': -3.0, 'f1_50': np.float64(0.9372), 'f1_75': np.float64(0.8837), 'f1_50_min30': np.float64(0.9616), 'n_true': 5896, 'n_pred': 5350, 'count_err_per_image': -10.92, 'small_found': 41, 'small_total': 450, 'seconds': 27.8444}
+
+chosen (copy into config.py):
+  classical: {min_size=30}  F1@0.5 0.8207 (original 0.8207)
+  cellpose: {min_size=15, cellprob_threshold=0.0}  F1@0.5 0.9465 (original 0.9465)
