@@ -125,4 +125,4 @@ Credits (software and data)
   scikit-image: van der Walt et al., PeerJ 2014. Our classical pipeline
     adapts the scikit-image gallery example "Watershed segmentation".
   SciPy, NumPy, pandas, statsmodels, matplotlib, seaborn.
-  Code drafted with AI assistance (Claude, Anthropic) and reviewed by the team.
+  Code drafted with AI assistance (Claude, Anthropic) and reviewed, edited, and revised by the team.
