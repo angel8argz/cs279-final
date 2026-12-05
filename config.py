@@ -47,7 +47,7 @@ CLASSICAL = dict(
     min_distance=7,     # min separation between watershed seeds (px)
     min_size=30,        # drop objects smaller than this (px^2) after watershed.
                         #   tune.py (validation split, Dec 2): 30 beat 20/10/5/0 on
-                        #   F1@0.5, so it is kept. See CHANGES.md.
+                        #   F1@0.5, so it is kept (scores in results/tuning.csv).
 )
 
 # Cellpose: pretrained model, defaults except a fixed diameter and the size floor.
@@ -57,7 +57,7 @@ CELLPOSE_DIAMETER = 28.3  # median GT diameter, training split (check_data.py, D
 CELLPOSE_MIN_SIZE = 15    # drop masks smaller than this (px^2); Cellpose default 15
 CELLPOSE_CELLPROB = 0.0   # cell-probability threshold; Cellpose default 0
 # tune.py (validation split, Dec 2) tried min_size 15/8/0 x cellprob 0/-1/-2/-3:
-# the defaults scored best on F1@0.5, so they are kept. See CHANGES.md.
+# the defaults scored best on F1@0.5, so they are kept (scores in results/tuning.csv).
 CELLPOSE_GPU = False      # CPU keeps runs reproducible; set True to try Apple MPS / CUDA
 
 

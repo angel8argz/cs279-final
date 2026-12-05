@@ -20,8 +20,7 @@ annotated objects; if several settings are within 0.002 of the best, keep the
 one closest to the original setting.
 
 Output: results/tuning.csv (one row per segmenter x setting).
-Result: the original settings won for both tools, so config.py did not change
-(details in CHANGES.md).
+Result: the original settings won for both tools, so config.py did not change.
 
 Code drafted with AI assistance (Claude, Anthropic) and reviewed by the team.
 """
